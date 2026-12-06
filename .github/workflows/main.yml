@@ -1,6 +1,9 @@
 name: Build Windows EXE
 
 on:
+  env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
   workflow_dispatch:
   push:
     branches: [ main, master ]
