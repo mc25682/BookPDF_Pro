@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import shutil
 import tempfile
 import zipfile
@@ -24,6 +25,14 @@ cv2.setNumThreads(1)
 
 EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 CACHE_VERSION = "v2"
+
+def _safe_print(msg, **kwargs):
+    try:
+        print(msg, **kwargs)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+        safe = str(msg).encode(enc, errors="replace").decode(enc, errors="replace")
+        print(safe, **kwargs)
 
 
 def natural(path):
@@ -537,7 +546,7 @@ def build(args, progress_cb=None, cancel_event=None, log_cb=None):
         if log_cb:
             log_cb(msg)
         else:
-            print(msg)
+            _safe_print(msg)
 
     cache = Path(args.cache or str(args.output) + ".cache").resolve()
     jobs = []
@@ -879,7 +888,7 @@ def draft(d, spec, log_cb=None):
         if log_cb:
             log_cb(msg)
         else:
-            print(msg)
+            _safe_print(msg)
 
     pages = page_range(spec) if spec else detect(d)
     old = d.get_toc()
@@ -1065,7 +1074,7 @@ def run_task(args, progress_cb=None, cancel_event=None, log_cb=None):
         if log_cb:
             log_cb(msg)
         else:
-            print(msg)
+            _safe_print(msg)
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1110,6 +1119,12 @@ def run_task(args, progress_cb=None, cancel_event=None, log_cb=None):
 
 
 def main():
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     b = commands.add_parser("build", help="图片、ZIP、PDF 高清压缩、OCR 与书签")
